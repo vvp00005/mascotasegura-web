@@ -1,0 +1,22 @@
+<!doctype html>
+<!--
+  Auxiliar de demo: inicia sesión como Valeria (valeria@ujaen.es) en el mismo
+  origen y redirige al inicio. Sirve para entrar en la demo con un clic y para
+  las capturas de pantalla del informe.
+-->
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Entrar en la demo · MascotaSegura</title>
+  </head>
+  <body>
+    <p style="font-family: sans-serif; padding: 2rem">Entrando en la demo…</p>
+    <script type="module">
+      import { store } from '/src/store.js'
+      store.load() // si no hay datos, siembra la demo
+      store.sesion = 'valeria@ujaen.es'
+      store.save()
+      location.replace('/')
+    </script>
+  </body>
+</html>

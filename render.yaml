@@ -1,0 +1,33 @@
+# Blueprint de Render: crea el servicio con estos ajustes.
+#
+# Alternativa manual: New → Web Service → conecta el repositorio →
+#   Build: npm install && npm run build   Start: npm start
+#
+# Variables de entorno que hay que definir en el panel de Render:
+#   TELEGRAM_BOT_TOKEN   (obligatoria, la da @BotFather)
+#   TELEGRAM_BOT_USERNAME (opcional)
+# La URL pública (RENDER_EXTERNAL_URL) la pone Render sola y el servidor la usa
+# para registrar el webhook de Telegram.
+services:
+  - type: web
+    name: mascotasegura
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_BOT_USERNAME
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        generateValue: true
+      - key: DATA_DIR
+        value: /var/data
+      # En el plan gratuito no hay discos persistentes: los vínculos se guardan
+      # en /var/data (se reinician al redesplegar). Si contratas disco, añade:
+      #   disk:
+      #     name: mascotasegura-data
+      #     mountPath: /var/data
+      #     sizeGB: 1
