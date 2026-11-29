@@ -119,6 +119,7 @@ function footer() {
   return `
   <footer class="mt-12 border-t border-slate-200 bg-white/70">
     <div class="mx-auto max-w-6xl px-4 py-6 text-center text-sm text-slate-400">
+    <a href="/presentacion/" target="_blank" rel="noopener">Presentación</a>
       <p class="flex flex-wrap items-center justify-center gap-1.5">
         <span class="inline-block h-2 w-2 rounded-full ${compartido ? "bg-emerald-500" : "bg-slate-300"}" aria-hidden="true"></span>
         ${
