@@ -3,8 +3,13 @@ import { Publicacion } from './model/Publicacion.js'
 import { Coincidencia } from './model/Coincidencia.js'
 import { Notificacion } from './model/Notificacion.js'
 import { Conversacion } from './model/Conversacion.js'
+import { fusionar } from './model/sincronizar.js'
+import { descargarDatos, subirDatos } from './api.js'
 
 const KEY = 'mascotasegura.demo.v2'
+
+/** Retardo de la subida al servidor (se agrupan los cambios seguidos). */
+let temporizadorSubida = null
 
 /**
  * Mensajes de ejemplo del mini chat.
@@ -86,19 +91,37 @@ export const store = {
   notificaciones: [],
   seq: { u: 1, p: 1, c: 1, n: 1, h: 1 },
   sesion: null,
+  estadoSincro: 'local', // 'local' (sin backend) | 'compartido' (sincronizado)
+
+  /** Instantánea de lo que se comparte entre navegadores (sin la sesión). */
+  snapshot() {
+    return {
+      usuarios: this.usuarios,
+      publicaciones: this.publicaciones,
+      coincidencias: this.coincidencias,
+      conversaciones: this.conversaciones,
+      notificaciones: this.notificaciones,
+      seq: this.seq,
+    }
+  },
+
+  /** Sustituye el contenido por una instantánea JSON, rehidratando entidades. */
+  aplicar(datos) {
+    this.usuarios = (datos.usuarios || []).map((u) => new Usuario(u))
+    this.publicaciones = (datos.publicaciones || []).map((p) => new Publicacion(p))
+    this.coincidencias = (datos.coincidencias || []).map((c) => new Coincidencia(c))
+    this.notificaciones = (datos.notificaciones || []).map((n) => new Notificacion(n))
+    // partidas guardadas anteriores al mini chat: se crean sin hilos
+    this.conversaciones = (datos.conversaciones || []).map((c) => new Conversacion(c))
+    this.seq = { u: 1, p: 1, c: 1, n: 1, h: 1, ...datos.seq }
+  },
 
   load() {
     try {
       const raw = localStorage.getItem(KEY)
       if (raw) {
         const data = JSON.parse(raw)
-        this.usuarios = data.usuarios.map((u) => new Usuario(u))
-        this.publicaciones = data.publicaciones.map((p) => new Publicacion(p))
-        this.coincidencias = data.coincidencias.map((c) => new Coincidencia(c))
-        this.notificaciones = data.notificaciones.map((n) => new Notificacion(n))
-        // partidas guardadas anteriores al mini chat: se crean sin hilos
-        this.conversaciones = (data.conversaciones || []).map((c) => new Conversacion(c))
-        this.seq = { h: 1, ...data.seq }
+        this.aplicar(data)
         this.sesion = data.sesion
         this.sembrarChatDemo()
         return
@@ -110,18 +133,42 @@ export const store = {
   },
 
   save() {
-    localStorage.setItem(
-      KEY,
-      JSON.stringify({
-        usuarios: this.usuarios,
-        publicaciones: this.publicaciones,
-        coincidencias: this.coincidencias,
-        conversaciones: this.conversaciones,
-        notificaciones: this.notificaciones,
-        seq: this.seq,
-        sesion: this.sesion,
-      }),
-    )
+    localStorage.setItem(KEY, JSON.stringify({ ...this.snapshot(), sesion: this.sesion }))
+    this.programarSubida()
+  },
+
+  /**
+   * Sube los cambios al servidor, agrupando los que ocurran seguidos.
+   * Sólo en el navegador: las pruebas de nodo no hablan con ningún servidor.
+   */
+  programarSubida() {
+    if (typeof document === 'undefined') return
+    clearTimeout(temporizadorSubida)
+    temporizadorSubida = setTimeout(async () => {
+      if (await subirDatos(this.snapshot())) this.estadoSincro = 'compartido'
+    }, 700)
+  },
+
+  /**
+   * Descarga lo que hay en el servidor y lo fusiona con lo local: así lo que
+   * publica una persona le aparece a las demás (y al revés).
+   *
+   * @returns {Promise<boolean>} true si ha cambiado algo y hay que repintar
+   */
+  async sincronizar() {
+    const remoto = await descargarDatos()
+    if (!remoto) {
+      this.estadoSincro = 'local'
+      return false
+    }
+    const antes = JSON.stringify(this.snapshot())
+    const fusionado = fusionar(this.snapshot(), remoto)
+    this.estadoSincro = 'compartido'
+    if (JSON.stringify(fusionado) === antes) return false
+    this.aplicar(fusionado)
+    localStorage.setItem(KEY, JSON.stringify({ ...this.snapshot(), sesion: this.sesion }))
+    this.programarSubida()
+    return true
   },
 
   /**
@@ -150,9 +197,11 @@ export const store = {
   },
 
   next(tipo) {
-    const id = `${tipo}${this.seq[tipo]}`
-    this.seq[tipo] += 1
-    return id
+    const n = this.seq[tipo]
+    this.seq[tipo] = n + 1
+    // Sufijo aleatorio: dos navegadores que crean a la vez (con el mismo
+    // contador local) no colisionan cuando el servidor fusiona los datos.
+    return `${tipo}${n}${Math.random().toString(36).slice(2, 6).padEnd(4, '0')}`
   },
 
   current() {

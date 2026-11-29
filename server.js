@@ -1,12 +1,15 @@
 /**
  * server.js — backend de MascotaSegura.
  *
- * La web es una SPA construida con Vite; este servidor hace dos cosas:
+ * La web es una SPA construida con Vite; este servidor hace tres cosas:
  *
  *   1. Sirve la aplicación ya construida (`dist/`) con fallback a index.html.
  *   2. Expone la API de Telegram que permite avisar por privado a una persona
  *      cada vez que alguien la contacta (formulario "Contactar" o primer
  *      mensaje del mini chat).
+ *   3. Guarda el almacén compartido (`/api/db` → `data/db.json`): como la web
+ *      guarda en `localStorage` (que es por navegador), sin este fichero lo
+ *      que publica una persona no le aparecería a las demás.
  *
  * El token del bot NUNCA sale del servidor: la web sólo llama a /api/telegram/*.
  *
@@ -26,6 +29,7 @@ import { readFileSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { fusionar, COLECCIONES } from './src/model/sincronizar.js'
 
 /**
  * Carga `.env` si existe, sin dependencias y sin pisar el entorno real
@@ -51,6 +55,7 @@ cargarEnv(RAIZ)
 const DIST = path.join(RAIZ, 'dist')
 const DATA_DIR = process.env.DATA_DIR || path.join(RAIZ, 'data')
 const FICHERO = path.join(DATA_DIR, 'telegram.json')
+const FICHERO_DB = path.join(DATA_DIR, 'db.json')
 
 const PUERTO = Number(process.env.PORT || 3001)
 const TOKEN = (process.env.TELEGRAM_BOT_TOKEN || '').trim()
@@ -80,6 +85,50 @@ async function guardarDatos() {
   } catch (e) {
     console.error('[telegram] no se pudo guardar el fichero:', e.message)
   }
+}
+
+/* ── almacén compartido de la web (data/db.json) ─────────────────────────── *
+ * Cada navegador guarda en `localStorage` su copia y la sube aquí; este
+ * fichero guarda la **unión** de lo que todos han ido publicando, de forma
+ * que lo que hace una persona le aparece a las demás. La fusión (por id, sin
+ * perder mensajes ni estados más avanzados) es la misma que usa la SPA:
+ * `src/model/sincronizar.js`.
+ */
+
+const db = {
+  usuarios: [],
+  publicaciones: [],
+  coincidencias: [],
+  conversaciones: [],
+  notificaciones: [],
+  seq: { u: 1, p: 1, c: 1, n: 1, h: 1 },
+}
+
+async function cargarDb() {
+  try {
+    Object.assign(db, JSON.parse(await readFile(FICHERO_DB, 'utf8')))
+  } catch {
+    /* primera vez: lo rellena el primer navegador que sincronice */
+  }
+}
+
+async function guardarDb() {
+  try {
+    await mkdir(DATA_DIR, { recursive: true })
+    const temporal = `${FICHERO_DB}.tmp`
+    await writeFile(temporal, JSON.stringify(db, null, 2))
+    await rename(temporal, FICHERO_DB)
+  } catch (e) {
+    console.error('[db] no se pudo guardar:', e.message)
+  }
+}
+
+/** De la petición sólo se aceptan colecciones y contadores (nunca la sesión). */
+function soloDatos(entrada) {
+  const salida = {}
+  for (const c of COLECCIONES) if (Array.isArray(entrada?.[c])) salida[c] = entrada[c]
+  if (entrada?.seq && typeof entrada.seq === 'object') salida.seq = entrada.seq
+  return salida
 }
 
 /* ── comunicación con la API de Telegram ── */
@@ -206,6 +255,9 @@ function limitado(clave, max, ventanaMs = 60 * 60_000) {
 const app = express()
 app.disable('x-powered-by')
 app.set('trust proxy', 1) // Render/NGINX delante: IP real para limitar abusos
+// /api/db sube instantáneas completas del almacén: necesita más límite que
+// el resto de peticiones, así que se parsera antes que el global.
+app.use('/api/db', express.json({ limit: '2mb' }))
 app.use(express.json({ limit: '32kb' }))
 
 const api = express.Router()
@@ -335,6 +387,23 @@ api.get('/health', (_req, res) =>
   res.json({ ok: true, telegram: !!TOKEN, bot: nombreBot || null, webhook: !!BASE_PUBLICA }),
 )
 
+/* ── almacén compartido: GET descarga, POST fusiona y guarda ────────────── */
+
+api.get('/db', (_req, res) => {
+  const vacio = COLECCIONES.every((c) => db[c].length === 0)
+  // sin datos todavía el cliente conserva su semilla de demostración
+  res.set('Cache-Control', 'no-store').json({ ok: true, datos: vacio ? null : db })
+})
+
+api.post('/db', async (req, res) => {
+  const entrada = soloDatos(req.body)
+  if (Object.keys(entrada).length === 0) return res.status(400).json({ ok: false, motivo: 'petición no válida' })
+  const antes = JSON.stringify(db)
+  Object.assign(db, fusionar(db, entrada))
+  await guardarDb()
+  res.set('Cache-Control', 'no-store').json({ ok: true, datos: db, cambios: JSON.stringify(db) !== antes })
+})
+
 app.use('/api', api)
 
 /** Estáticos de la aplicación construida. */
@@ -399,6 +468,7 @@ function iniciarSondeo() {
 }
 
 cargarDatos()
+  .then(() => cargarDb())
   .then(() => resolverBot())
   .then(() => prepararWebhook())
   .then((conWebhook) => {

@@ -1,12 +1,57 @@
 /**
- * api.js — cliente de la API del backend (aviso por Telegram).
+ * api.js — cliente de la API del backend.
+ *
+ * Dos bloques:
+ *   - `/api/telegram/*`: avisos y vinculación con el bot.
+ *   - `/api/db`: sincronización del almacén (lo que publica una persona le
+ *     aparece a las demás, porque el servidor guarda en `data/db.json`).
  *
  * La SPA funciona igual en local (localStorage) si el backend no está: cada
- * función resuelve con `{ enviado, motivo }` y nunca lanza excepciones, de
- * forma que la notificación es "mejora esfuerzo" y no rompe el flujo.
+ * función resuelve con `{ enviado, motivo }` o `null` y nunca lanza
+ * excepciones, de forma que la notificación y la sincronización son "mejora
+ * esfuerzo" y no rompen el flujo.
  */
 
 const RUTA = '/api/telegram'
+const DB = '/api/db'
+
+/**
+ * Descarga la instantánea compartida del servidor.
+ *
+ * Es lo que hace que una publicación hecha por una persona le aparezca a las
+ * demás: el servidor guarda en `data/db.json` lo que todos han ido subiendo.
+ *
+ * @returns {Promise<object|null>} `null` si no hay servidor (modo local)
+ */
+export async function descargarDatos() {
+  try {
+    const r = await fetch(DB, { headers: { Accept: 'application/json' } })
+    if (!r.ok) return null
+    const j = await r.json().catch(() => null)
+    return j?.datos || null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Sube la instantánea local; el servidor la fusiona con la suya y la guarda.
+ * @param {object} snapshot colecciones del almacén (sin sesión)
+ * @returns {Promise<boolean>} true si el servidor la ha aceptado
+ */
+export async function subirDatos(snapshot) {
+  try {
+    const r = await fetch(DB, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(snapshot),
+    })
+    const j = await r.json().catch(() => null)
+    return !!j?.ok
+  } catch {
+    return false
+  }
+}
 
 /**
  * Consulta el estado de la vinculación del usuario con el bot.

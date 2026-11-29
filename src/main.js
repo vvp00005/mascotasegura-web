@@ -93,10 +93,19 @@ function navbar() {
 }
 
 function footer() {
+  const compartido = store.estadoSincro === 'compartido'
   return `
   <footer class="mt-12 border-t border-slate-200 bg-white/70">
     <div class="mx-auto max-w-6xl px-4 py-6 text-center text-sm text-slate-400">
-      MascotaSegura · prototipo web de la práctica voluntaria · FIS 2026/2027 · Grupo 46
+      <p class="flex flex-wrap items-center justify-center gap-1.5">
+        <span class="inline-block h-2 w-2 rounded-full ${compartido ? 'bg-emerald-500' : 'bg-slate-300'}" aria-hidden="true"></span>
+        ${
+          compartido
+            ? 'Datos compartidos: lo que publiques aquí lo verán las demás personas.'
+            : 'Datos locales (sin servidor): sólo se ven en este navegador.'
+        }
+      </p>
+      <p class="mt-2">MascotaSegura · prototipo web de la práctica voluntaria · FIS 2026/2027 · Grupo 46</p>
     </div>
   </footer>`
 }
@@ -129,3 +138,24 @@ function render() {
 window.addEventListener('hashchange', render)
 store.load()
 render()
+
+/**
+ * Sincronización con el servidor.
+ *
+ * `localStorage` es por navegador, así que sin esta capa lo que publica una
+ * persona no le aparece a las demás. Se descarga al arrancar y cada 20 s; si
+ * hay cambios se vuelve a pintar la vista (salvo que se esté escribiendo en
+ * un campo, para no borrar lo que se está tecleando).
+ */
+async function sincronizar({ repintar = true } = {}) {
+  const estadoAntes = store.estadoSincro
+  const cambios = await store.sincronizar()
+  const cambioEstado = store.estadoSincro !== estadoAntes
+  if (!repintar || !(cambios || cambioEstado)) return
+  const tag = document.activeElement?.tagName
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return
+  render()
+}
+
+sincronizar()
+setInterval(() => sincronizar(), 20000)
