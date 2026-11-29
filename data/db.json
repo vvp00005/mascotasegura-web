@@ -1,0 +1,263 @@
+{
+    "usuarios":  [
+                     {
+                         "id":  "u1",
+                         "nombre":  "Valeria",
+                         "correo":  "valeria@ujaen.es",
+                         "contraseña":  "demo1234",
+                         "zonaHabitual":  "Centro"
+                     },
+                     {
+                         "id":  "u2",
+                         "nombre":  "Carlos",
+                         "correo":  "carlos@ujaen.es",
+                         "contraseña":  "demo1234",
+                         "zonaHabitual":  "Centro"
+                     },
+                     {
+                         "id":  "u3",
+                         "nombre":  "Marta",
+                         "correo":  "marta@ujaen.es",
+                         "contraseña":  "demo1234",
+                         "zonaHabitual":  "Norte"
+                     },
+                     {
+                         "id":  "u4",
+                         "nombre":  "Luis",
+                         "correo":  "luis@ujaen.es",
+                         "contraseña":  "demo1234",
+                         "zonaHabitual":  "Sur"
+                     },
+                     {
+                         "id":  "u5r9xw",
+                         "nombre":  "Sincia",
+                         "correo":  "sincia@ujaen.es",
+                         "contraseña":  "clave1234",
+                         "zonaHabitual":  "Norte"
+                     }
+                 ],
+    "publicaciones":  [
+                          {
+                              "id":  "p1",
+                              "dueno":  "valeria@ujaen.es",
+                              "tipo":  "perdida",
+                              "especie":  "Perro",
+                              "descripción":  "Toby, labrador marrón, collar azul, muy miedoso.",
+                              "fotografía":  "/fotos/toby.jpg",
+                              "zona":  "Centro",
+                              "fecha":  "2026-11-20",
+                              "estado":  "Con coincidencia",
+                              "numCoincidencias":  1,
+                              "eliminada":  false
+                          },
+                          {
+                              "id":  "p2",
+                              "dueno":  "carlos@ujaen.es",
+                              "tipo":  "encontrada",
+                              "especie":  "Perro",
+                              "descripción":  "Cachorro labrador encontrado junto al parque, sin chip.",
+                              "fotografía":  "/fotos/cachorro.jpg",
+                              "zona":  "Centro",
+                              "fecha":  "2026-11-24",
+                              "estado":  "Activa",
+                              "numCoincidencias":  0,
+                              "eliminada":  false
+                          },
+                          {
+                              "id":  "p3",
+                              "dueno":  "marta@ujaen.es",
+                              "tipo":  "perdida",
+                              "especie":  "Gato",
+                              "descripción":  "Nube, gato atigrado, ojos verdes, responde al nombre.",
+                              "fotografía":  "/fotos/nube.jpg",
+                              "zona":  "Norte",
+                              "fecha":  "2026-11-22",
+                              "estado":  "Con coincidencia",
+                              "numCoincidencias":  1,
+                              "eliminada":  false
+                          },
+                          {
+                              "id":  "p4",
+                              "dueno":  "luis@ujaen.es",
+                              "tipo":  "encontrada",
+                              "especie":  "Gato",
+                              "descripción":  "Gato atigrado encontrado en la zona norte, muy cariñoso.",
+                              "fotografía":  "/fotos/naranja.jpg",
+                              "zona":  "Norte",
+                              "fecha":  "2026-11-25",
+                              "estado":  "Activa",
+                              "numCoincidencias":  0,
+                              "eliminada":  false
+                          },
+                          {
+                              "id":  "p5",
+                              "dueno":  "carlos@ujaen.es",
+                              "tipo":  "perdida",
+                              "especie":  "Ave",
+                              "descripción":  "Coco, periquito verde y amarillo, escapó del balcón.",
+                              "fotografía":  "/fotos/coco.jpg",
+                              "zona":  "Sur",
+                              "fecha":  "2026-11-18",
+                              "estado":  "Activa",
+                              "numCoincidencias":  0,
+                              "eliminada":  false
+                          },
+                          {
+                              "id":  "p6",
+                              "dueno":  "luis@ujaen.es",
+                              "tipo":  "encontrada",
+                              "especie":  "Perro",
+                              "descripción":  "Perro pequeño negro con chaleco rosado encontrado en la plaza.",
+                              "fotografía":  "/fotos/negro.jpg",
+                              "zona":  "Sur",
+                              "fecha":  "2026-11-26",
+                              "estado":  "Activa",
+                              "numCoincidencias":  0,
+                              "eliminada":  false
+                          },
+                          {
+                              "id":  "p7",
+                              "dueno":  "marta@ujaen.es",
+                              "tipo":  "perdida",
+                              "especie":  "Conejo",
+                              "descripción":  "Oreo, conejo blanco y negro, orejas largas.",
+                              "fotografía":  "/fotos/oreo.jpg",
+                              "zona":  "Centro",
+                              "fecha":  "2026-11-10",
+                              "estado":  "Recuperada",
+                              "numCoincidencias":  0,
+                              "eliminada":  false
+                          },
+                          {
+                              "id":  "p8cdi5",
+                              "dueno":  "valeria@ujaen.es",
+                              "tipo":  "perdida",
+                              "especie":  "Conejo",
+                              "descripción":  "Mi mascota de prueba: conejo blanco SINCRO-46",
+                              "fotografía":  "/fotos/oreo.jpg",
+                              "zona":  "Centro",
+                              "fecha":  "2026-11-29",
+                              "estado":  "Activa",
+                              "numCoincidencias":  0,
+                              "eliminada":  false
+                          },
+                          {
+                              "id":  "p9w6bt",
+                              "dueno":  "valeria@ujaen.es",
+                              "tipo":  "perdida",
+                              "especie":  "Conejo",
+                              "descripción":  "Mi mascota de prueba: conejo blanco SINCRO-46",
+                              "fotografía":  "/fotos/oreo.jpg",
+                              "zona":  "Centro",
+                              "fecha":  "2026-11-29",
+                              "estado":  "Activa",
+                              "numCoincidencias":  0,
+                              "eliminada":  false
+                          },
+                          {
+                              "id":  "p109mco",
+                              "dueno":  "valeria@ujaen.es",
+                              "tipo":  "perdida",
+                              "especie":  "Conejo",
+                              "descripción":  "Mi mascota de prueba: conejo blanco SINCRO-46",
+                              "fotografía":  "/fotos/oreo.jpg",
+                              "zona":  "Centro",
+                              "fecha":  "2026-11-29",
+                              "estado":  "Activa",
+                              "numCoincidencias":  0,
+                              "eliminada":  false
+                          }
+                      ],
+    "coincidencias":  [
+                          {
+                              "id":  "c1",
+                              "perdidaId":  "p1",
+                              "encontradaId":  "p2",
+                              "estado":  "Contactada",
+                              "numMensajes":  2,
+                              "mensajes":  [
+                                               {
+                                                   "id":  "m1",
+                                                   "de":  "carlos@ujaen.es",
+                                                   "texto":  "¡Hola Valeria! Creo que Toby es el cachorro labrador que encontré junto al parque.",
+                                                   "fecha":  "2026-11-26T10:05:00.000Z",
+                                                   "leido":  true
+                                               },
+                                               {
+                                                   "id":  "m2",
+                                                   "de":  "carlos@ujaen.es",
+                                                   "texto":  "¿Te viene bien quedar hoy a las 18:00 en la plaza para devolvértelo?",
+                                                   "fecha":  "2026-11-27T09:30:00.000Z",
+                                                   "leido":  false
+                                               }
+                                           ]
+                          },
+                          {
+                              "id":  "c2",
+                              "perdidaId":  "p3",
+                              "encontradaId":  "p4",
+                              "estado":  "Propuesta",
+                              "numMensajes":  0,
+                              "mensajes":  [
+
+                                           ]
+                          }
+                      ],
+    "conversaciones":  [
+                           {
+                               "id":  "h1",
+                               "publicacionId":  "p3",
+                               "participantes":  [
+                                                     "marta@ujaen.es",
+                                                     "valeria@ujaen.es"
+                                                 ],
+                               "mensajes":  [
+                                                {
+                                                    "id":  "m1",
+                                                    "de":  "valeria@ujaen.es",
+                                                    "texto":  "¡Hola Marta! Creo que he visto a Nube cerca del parque de la zona norte.",
+                                                    "fecha":  "2026-11-27T18:12:00.000Z",
+                                                    "leido":  true
+                                                },
+                                                {
+                                                    "id":  "m2",
+                                                    "de":  "marta@ujaen.es",
+                                                    "texto":  "¡Gracias! ¿Puedes decirme exactamente dónde la viste por última vez?",
+                                                    "fecha":  "2026-11-27T18:40:00.000Z",
+                                                    "leido":  false
+                                                }
+                                            ],
+                               "numMensajes":  2,
+                               "creada":  "2026-11-27T18:12:00.000Z"
+                           }
+                       ],
+    "notificaciones":  [
+                           {
+                               "id":  "n1",
+                               "usuario":  "valeria@ujaen.es",
+                               "publicacionId":  "p1",
+                               "resumen":  "Posible coincidencia con tu publicación \"Toby\" (Perro · Centro)",
+                               "estado":  "Enviada",
+                               "intentos":  0,
+                               "eliminada":  false,
+                               "tipo":  "coincidencia"
+                           },
+                           {
+                               "id":  "n2",
+                               "usuario":  "marta@ujaen.es",
+                               "publicacionId":  "p3",
+                               "resumen":  "Posible coincidencia con tu publicación \"Nube\" (Gato · Norte)",
+                               "estado":  "Enviada",
+                               "intentos":  0,
+                               "eliminada":  false,
+                               "tipo":  "coincidencia"
+                           }
+                       ],
+    "seq":  {
+                "u":  6,
+                "p":  100,
+                "c":  3,
+                "n":  3,
+                "h":  2
+            }
+}

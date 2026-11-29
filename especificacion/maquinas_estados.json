@@ -1,0 +1,180 @@
+{
+ "Máquina de Estados: Coincidencia": [
+  {
+   "from": "Propuesta",
+   "trigger": "",
+   "to": "Consultada"
+  },
+  {
+   "from": "Consultada",
+   "trigger": "",
+   "to": "Contactada"
+  },
+  {
+   "from": "Contactada",
+   "trigger": "",
+   "to": "Contactada"
+  },
+  {
+   "from": "",
+   "trigger": "",
+   "to": "Propuesta"
+  },
+  {
+   "from": "Abierta",
+   "trigger": null,
+   "to": "Cerrada"
+  },
+  {
+   "from": "Cerrada",
+   "trigger": "",
+   "to": ""
+  },
+  {
+   "state": "InitialPseudoState",
+   "kind": "InitialPseudoState"
+  },
+  {
+   "state": "Abierta",
+   "kind": "State2"
+  },
+  {
+   "state": "Propuesta",
+   "kind": "State2"
+  },
+  {
+   "state": "Consultada",
+   "kind": "State2"
+  },
+  {
+   "state": "Contactada",
+   "kind": "State2"
+  },
+  {
+   "state": "Cerrada",
+   "kind": "State2"
+  },
+  {
+   "state": "FinalState2",
+   "kind": "FinalState2"
+  }
+ ],
+ "Máquina de Estados: Publicación": [
+  {
+   "from": "",
+   "trigger": "",
+   "to": "Activa"
+  },
+  {
+   "from": "Activa",
+   "trigger": "",
+   "to": "Con coincidencia"
+  },
+  {
+   "from": "Con coincidencia",
+   "trigger": "",
+   "to": "Con coincidencia"
+  },
+  {
+   "from": "Activa",
+   "trigger": "",
+   "to": "Recuperada"
+  },
+  {
+   "from": "Caducada",
+   "trigger": "",
+   "to": ""
+  },
+  {
+   "from": "Recuperada",
+   "trigger": "\n",
+   "to": ""
+  },
+  {
+   "from": "Con coincidencia",
+   "trigger": "",
+   "to": "Recuperada"
+  },
+  {
+   "from": "Con coincidencia",
+   "trigger": "",
+   "to": "Activa"
+  },
+  {
+   "from": "Activa",
+   "trigger": "",
+   "to": "Caducada"
+  },
+  {
+   "state": "Caducada",
+   "kind": "State2"
+  },
+  {
+   "state": "FinalState2",
+   "kind": "FinalState2"
+  },
+  {
+   "state": "InitialPseudoState",
+   "kind": "InitialPseudoState"
+  },
+  {
+   "state": "Activa",
+   "kind": "State2"
+  },
+  {
+   "state": "Recuperada",
+   "kind": "State2"
+  },
+  {
+   "state": "Con coincidencia",
+   "kind": "State2"
+  }
+ ],
+ "Máquina de Estados: Notificación": [
+  {
+   "from": "",
+   "trigger": "generarNotificación",
+   "to": "Pendiente"
+  },
+  {
+   "from": "Pendiente",
+   "trigger": "falloEnvío",
+   "to": "Pendiente"
+  },
+  {
+   "from": "Pendiente",
+   "trigger": "enviar",
+   "to": "Enviada"
+  },
+  {
+   "from": "Enviada",
+   "trigger": "abrirNotificación",
+   "to": "Leída"
+  },
+  {
+   "from": "Leída",
+   "trigger": null,
+   "to": ""
+  },
+  {
+   "state": "InitialPseudoState",
+   "kind": "InitialPseudoState"
+  },
+  {
+   "state": "Pendiente",
+   "kind": "State2"
+  },
+  {
+   "state": "Enviada",
+   "kind": "State2"
+  },
+  {
+   "state": "FinalState2",
+   "kind": "FinalState2"
+  },
+  {
+   "state": "Leída",
+   "kind": "State2"
+  }
+ ]
+}

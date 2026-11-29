@@ -1,0 +1,180 @@
+{
+ "Notificación": {
+  "atributos": [
+   "resumen",
+   "intentos"
+  ],
+  "metodos": [
+   "enviar",
+   "falloEnvío",
+   "abrirNotificacion",
+   "entregarAlUsuario",
+   "eliminarNotificacion"
+  ]
+ },
+ "Coincidencia": {
+  "atributos": [
+   "numMensajes"
+  ],
+  "metodos": [
+   "resumen",
+   "estaActiva",
+   "consultarDetalle",
+   "enviarMensaje",
+   "entregarMensaje",
+   "dejarDeNotificar"
+  ]
+ },
+ "Publicación": {
+  "atributos": [
+   "tipo",
+   "especie",
+   "descripción",
+   "fotografía",
+   "zona",
+   "fecha",
+   "estado",
+   "numCoincidencias"
+  ],
+  "metodos": [
+   "deUsuario",
+   "activas",
+   "contrarias",
+   "porEspecie",
+   "porZona",
+   "detalle",
+   "buscarCoincidencias",
+   "notificarUsuario",
+   "cerrarCoincidencias",
+   "marcarRecuperada",
+   "nuevaCoincidencia",
+   "coincidenciaDescartada",
+   "archivarPublicación",
+   "eliminarPublicación",
+   "notificarCaducidad"
+  ]
+ },
+ "Usuario": {
+  "atributos": [
+   "nombre",
+   "correo",
+   "contraseña",
+   "zonaHabitual"
+  ],
+  "metodos": []
+ },
+ "InterfazNotificación": {
+  "atributos": [],
+  "metodos": [
+   "avisar",
+   "abrir"
+  ]
+ },
+ "InterfazPublicarPerdida": {
+  "atributos": [],
+  "metodos": [
+   "elegirPublicarPerdida",
+   "confirmarPublicación"
+  ]
+ },
+ "InterfazCoincidencias": {
+  "atributos": [],
+  "metodos": [
+   "verCoincidencias",
+   "seleccionar",
+   "consultarDetalle",
+   "contactar",
+   "cancelar",
+   "enviar"
+  ]
+ },
+ "InterfazPublicarEncontrada": {
+  "atributos": [],
+  "metodos": [
+   "publicarEncontrada",
+   "confirmar"
+  ]
+ },
+ "InterfazRecuperada": {
+  "atributos": [],
+  "metodos": [
+   "verPublicaciones",
+   "recuperar",
+   "responder"
+  ]
+ },
+ "InterfazHistorial": {
+  "atributos": [],
+  "metodos": [
+   "verHistorial",
+   "seleccionar"
+  ]
+ },
+ "InterfazRegistro": {
+  "atributos": [],
+  "metodos": [
+   "registrarse",
+   "registrar"
+  ]
+ },
+ "ControladorNotificación": {
+  "atributos": [],
+  "metodos": [
+   "detectada",
+   "avisar",
+   "abrir"
+  ]
+ },
+ "ControladorPublicarPerdida": {
+  "atributos": [],
+  "metodos": [
+   "confirmarPublicación",
+   "validarDatos"
+  ]
+ },
+ "ControladorCoincidencias": {
+  "atributos": [],
+  "metodos": [
+   "verCoincidencias",
+   "seleccionar",
+   "consultarDetalle",
+   "contactar",
+   "enviar",
+   "validar",
+   "combinar"
+  ]
+ },
+ "ControladorPublicarEncontrada": {
+  "atributos": [],
+  "metodos": [
+   "publicarEncontrada",
+   "confirmar",
+   "validarDatos",
+   "validarFoto"
+  ]
+ },
+ "ControladorRecuperada": {
+  "atributos": [],
+  "metodos": [
+   "verPublicaciones",
+   "recuperar",
+   "responder"
+  ]
+ },
+ "ControladorHistorial": {
+  "atributos": [],
+  "metodos": [
+   "verHistorial",
+   "seleccionar"
+  ]
+ },
+ "ControladorRegistro": {
+  "atributos": [],
+  "metodos": [
+   "registrarse",
+   "registrar",
+   "validarDatos",
+   "existeCorreo"
+  ]
+ }
+}
