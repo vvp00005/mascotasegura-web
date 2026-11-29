@@ -114,6 +114,11 @@ export function renderContactar(id, escenario = null) {
           asunto: `${otra.especie} · ${otra.zona}`,
           texto,
           destino: `#/chat/${id}`,
+        }).then((r) => {
+          // se avisa de por qué puede no llegar el mensaje por Telegram
+          if (r.motivo === 'no_vinculado') {
+            toast('Mensaje enviado. Esa persona aún no ha conectado Telegram, así que verá el aviso al entrar en la web.', 'info')
+          }
         })
       } catch (err) {
         // 4a / 5a: se indica el motivo y se vuelve al paso 3

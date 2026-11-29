@@ -21,14 +21,18 @@ const DB = '/api/db'
  * Es lo que hace que una publicación hecha por una persona le aparezca a las
  * demás: el servidor guarda en `data/db.json` lo que todos han ido subiendo.
  *
- * @returns {Promise<object|null>} `null` si no hay servidor (modo local)
+ * @returns {Promise<object|null>} instantánea (puede estar vacía: el servidor
+ *   acaba de arrancar) o `null` si no hay servidor (modo local).
  */
 export async function descargarDatos() {
   try {
     const r = await fetch(DB, { headers: { Accept: 'application/json' } })
     if (!r.ok) return null
     const j = await r.json().catch(() => null)
-    return j?.datos || null
+    if (!j || !j.ok) return null
+    // `datos: null` = el servidor está vacío (en Render el disco se vacía en
+    // cada despliegue). Se devuelve {} para que la web lo repueble.
+    return j.datos || {}
   } catch {
     return null
   }

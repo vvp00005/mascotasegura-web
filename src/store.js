@@ -10,6 +10,8 @@ const KEY = 'mascotasegura.demo.v2'
 
 /** Retardo de la subida al servidor (se agrupan los cambios seguidos). */
 let temporizadorSubida = null
+/** Reintentos de subida fallida (el servidor puede estar arrancando). */
+let intentosSubida = 0
 
 /**
  * Mensajes de ejemplo del mini chat.
@@ -144,9 +146,30 @@ export const store = {
   programarSubida() {
     if (typeof document === 'undefined') return
     clearTimeout(temporizadorSubida)
-    temporizadorSubida = setTimeout(async () => {
-      if (await subirDatos(this.snapshot())) this.estadoSincro = 'compartido'
-    }, 700)
+    intentosSubida = 0
+    temporizadorSubida = setTimeout(() => this.subir(), 700)
+  },
+
+  /**
+   * Sube la instantánea al servidor.
+   *
+   * Si no responde (el plan gratuito se duerme y tarda en despertar, o hay
+   * un corte) se reintenta con una espera creciente. Sin esto, lo publicado
+   * en un mal momento se quedaría **sólo en este navegador**.
+   * @returns {Promise<boolean>} true si el servidor la ha aceptado
+   */
+  async subir() {
+    if (await subirDatos(this.snapshot())) {
+      this.estadoSincro = 'compartido'
+      intentosSubida = 0
+      return true
+    }
+    if (intentosSubida < 5) {
+      const espera = 3000 + 2000 * intentosSubida
+      intentosSubida += 1
+      temporizadorSubida = setTimeout(() => this.subir(), espera)
+    }
+    return false
   },
 
   /**
@@ -161,9 +184,16 @@ export const store = {
       this.estadoSincro = 'local'
       return false
     }
+    this.estadoSincro = 'compartido'
+    // Servidor vacío (en Render el disco se vacía en cada despliegue): lo que
+    // hay aquí se vuelve a subir, o los datos de todos quedarían sólo en el
+    // navegador de cada uno.
+    if (!Array.isArray(remoto.usuarios)) {
+      this.programarSubida()
+      return false
+    }
     const antes = JSON.stringify(this.snapshot())
     const fusionado = fusionar(this.snapshot(), remoto)
-    this.estadoSincro = 'compartido'
     if (JSON.stringify(fusionado) === antes) return false
     this.aplicar(fusionado)
     localStorage.setItem(KEY, JSON.stringify({ ...this.snapshot(), sesion: this.sesion }))

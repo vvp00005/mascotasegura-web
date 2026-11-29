@@ -17,7 +17,8 @@
  *   TELEGRAM_BOT_TOKEN      imprescindible (la da @BotFather)
  *   TELEGRAM_BOT_USERNAME   opcional; si falta se consulta con getMe
  *   PUBLIC_URL              https://... de la web (en Render: RENDER_EXTERNAL_URL)
- *   TELEGRAM_WEBHOOK_SECRET opcional; si falta se genera uno por proceso
+ *   TELEGRAM_WEBHOOK_SECRET opcional; si falta se deriva del token (estable)
+ *   TELEGRAM_LOCAL          "1" para sondear el bot en local (borra el webhook)
  *   DATA_DIR                carpeta de datos (en Render: disco persistente)
  *   PORT                    puerto http (Render lo define solo)
  *
@@ -26,7 +27,7 @@
 import express from 'express'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { fusionar, COLECCIONES } from './src/model/sincronizar.js'
@@ -59,8 +60,20 @@ const FICHERO_DB = path.join(DATA_DIR, 'db.json')
 
 const PUERTO = Number(process.env.PORT || 3001)
 const TOKEN = (process.env.TELEGRAM_BOT_TOKEN || '').trim()
-const SECRETO_WEBHOOK = (process.env.TELEGRAM_WEBHOOK_SECRET || '').trim() || randomBytes(16).toString('hex')
 const BASE_PUBLICA = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '')
+const URL_WEBHOOK = BASE_PUBLICA ? `${BASE_PUBLICA}/api/telegram/webhook` : ''
+
+/**
+ * Secreto que protege el webhook.
+ *
+ * Si no está definido en el entorno se **deriva del token**, así que es el
+ * mismo en cada reinicio. Antes se generaba uno aleatorio por proceso: si el
+ * webhook seguía registrado de un arranque anterior, Telegram enviaba el
+ * secreto viejo y el servidor respondía 401 (el bot dejaba de funcionar).
+ */
+const SECRETO_WEBHOOK =
+  (process.env.TELEGRAM_WEBHOOK_SECRET || '').trim() ||
+  (TOKEN ? createHash('sha256').update(`mascotasegura-webhook:${TOKEN}`).digest('hex').slice(0, 32) : randomBytes(16).toString('hex'))
 
 let nombreBot = (process.env.TELEGRAM_BOT_USERNAME || '').trim()
 
@@ -157,22 +170,119 @@ async function resolverBot() {
 }
 
 /**
- * Registra el webhook (una sola URL pública, con secreto).
- * Si no hay URL pública se desactiva el webhook y se pasa a sondeo (getUpdates),
- * de forma que el bot también funciona en local.
- * @returns {Promise<boolean>} true si se va a usar webhook, false si se sondea
+ * Registra y **vigila** el webhook de Telegram.
+ *
+ * Devuelve el modo de recepción:
+ *   'webhook' → Telegram nos manda los mensajes a URL_WEBHOOK (producción).
+ *   'sondeo'  → el servidor pregunta con getUpdates (local o si el registro
+ *               del webhook falla).
+ *   'parado'  → no se recibe nada (sin token o con un webhook ajeno).
+ *
+ * Puntos que antes rompían el bot y que aquí se cubren:
+ *   1. Arrancar en local sin PUBLIC_URL **borraba** el webhook de producción
+ *      (deleteWebhook) y los avisos dejaban de llegar hasta el siguiente
+ *      reinicio en Render. Ahora no se borra nada salvo TELEGRAM_LOCAL=1.
+ *   2. Si el webhook desaparece (otro proceso, un despliegue raro…),
+ *      `vigilarWebhook()` lo vuelve a registrar en unos minutos.
+ *   3. Si el registro falla, se comprueba el estado real: si el webhook ya
+ *      apunta a nuestra URL seguimos en modo webhook; si no, sondeo o parado.
  */
 async function prepararWebhook() {
-  if (!TOKEN) return false
+  if (!TOKEN) return 'parado'
+
   if (!BASE_PUBLICA) {
-    await tg('deleteWebhook', { drop_pending_updates: true })
+    const actual = await consultarWebhook()
+    if (actual.url && process.env.TELEGRAM_LOCAL !== '1') {
+      console.warn(
+        `[telegram] sin PUBLIC_URL y hay un webhook de producción activo (${actual.url}). ` +
+          'No se borra para no romper los avisos de la web. ' +
+          'Para probar el bot en local: TELEGRAM_LOCAL=1 npm run dev:server',
+      )
+      return 'parado'
+    }
+    if (actual.url) await tg('deleteWebhook', { drop_pending_updates: true })
     console.log('[telegram] sin PUBLIC_URL: se usará sondeo directo (getUpdates).')
+    return 'sondeo'
+  }
+
+  const ok = await registrarWebhook()
+  if (ok) {
+    console.log(`[telegram] webhook activo en ${URL_WEBHOOK}`)
+    return 'webhook'
+  }
+  const actual = await consultarWebhook()
+  if (actual.url === URL_WEBHOOK) {
+    console.log(`[telegram] webhook ya registrado en ${URL_WEBHOOK}`)
+    return 'webhook'
+  }
+  if (actual.url) {
+    console.error(
+      `[telegram] hay un webhook ajeno en ${actual.url}: no se puede registrar el nuestro ni sondear. ` +
+        'Bórralo con «deleteWebhook» o desde @BotFather.',
+    )
+    return 'parado'
+  }
+  console.warn('[telegram] no se pudo registrar el webhook: se intentará con sondeo directo (getUpdates).')
+  return 'sondeo'
+}
+
+/** Último estado conocido del webhook en Telegram (lo consulta /api/health). */
+let estadoWebhook = { url: '', revision: 0, error: '' }
+
+/** Pregunta a Telegram por el webhook y guarda el resultado (con caché). */
+async function consultarWebhook({ forzar = false } = {}) {
+  if (!TOKEN) return estadoWebhook
+  if (!forzar && estadoWebhook.revision && Date.now() - estadoWebhook.revision < 60_000) return estadoWebhook
+  try {
+    const j = await tg('getWebhookInfo', {})
+    if (j?.ok) {
+      estadoWebhook = {
+        url: j.result.url || '',
+        revision: Date.now(),
+        error: j.result.last_error_message || '',
+      }
+    }
+  } catch (e) {
+    console.error('[telegram] getWebhookInfo:', e.message)
+  }
+  return estadoWebhook
+}
+
+/** Registra (o corrige) el webhook apuntando a nuestra URL pública. */
+async function registrarWebhook() {
+  if (!URL_WEBHOOK) return false
+  try {
+    const r = await tg('setWebhook', {
+      url: URL_WEBHOOK,
+      secret_token: SECRETO_WEBHOOK,
+      allowed_updates: ['message'],
+    })
+    await consultarWebhook({ forzar: true })
+    return !!r?.ok
+  } catch (e) {
+    console.error('[telegram] setWebhook:', e.message)
     return false
   }
-  const url = `${BASE_PUBLICA}/api/telegram/webhook`
-  const r = await tg('setWebhook', { url, secret_token: SECRETO_WEBHOOK, allowed_updates: ['message'] })
-  console.log(r?.ok ? `[telegram] webhook activo en ${url}` : '[telegram] no se pudo registrar el webhook')
-  return !!r?.ok
+}
+
+/**
+ * Cada 5 minutos comprueba que el webhook siga apuntando a nuestra URL y lo
+ * vuelve a registrar si alguien lo ha borrado o apunta a otra parte.
+ */
+function vigilarWebhook(modo) {
+  if (modo !== 'webhook') return
+  setInterval(async () => {
+    try {
+      const actual = await consultarWebhook({ forzar: true })
+      if (actual.url === URL_WEBHOOK) return
+      console.warn(`[telegram] el webhook apuntaba a "${actual.url || '(ninguno)'}": se vuelve a registrar.`)
+      const ok = await registrarWebhook()
+      if (ok) console.log(`[telegram] webhook restaurado en ${URL_WEBHOOK}`)
+      else console.error('[telegram] no se pudo restaurar el webhook.')
+    } catch (e) {
+      console.error('[telegram] revisión del webhook:', e.message)
+    }
+  }, 5 * 60_000).unref?.()
 }
 
 /* ── reglas de negocio ── */
@@ -383,9 +493,26 @@ api.post('/telegram/webhook', async (req, res) => {
   res.sendStatus(200)
 })
 
-api.get('/health', (_req, res) =>
-  res.json({ ok: true, telegram: !!TOKEN, bot: nombreBot || null, webhook: !!BASE_PUBLICA }),
-)
+/**
+ * Salud del servicio (la usa Render como healthCheck y la consulta la web).
+ * Además de responder 200, indica si el webhook de Telegram **realmente**
+ * apunta a esta URL: antes devolvía `!!BASE_PUBLICA`, que parecía correcto
+ * aunque Telegram no estuviera enviando nada.
+ */
+api.get('/health', async (_req, res) => {
+  const actual = await consultarWebhook()
+  res.json({
+    ok: true,
+    telegram: !!TOKEN,
+    bot: nombreBot || null,
+    webhook: !!(TOKEN && URL_WEBHOOK && actual.url === URL_WEBHOOK),
+    webhookUrl: actual.url || null,
+    webhookError: actual.error || null,
+    revisado: actual.revision ? new Date(actual.revision).toISOString() : null,
+    publicaciones: db.publicaciones.length,
+    usuarios: db.usuarios.length,
+  })
+})
 
 /* ── almacén compartido: GET descarga, POST fusiona y guarda ────────────── */
 
@@ -439,7 +566,12 @@ let sondeando = false
 
 async function sondearPaso() {
   const j = await tg('getUpdates', { offset, timeout: 25, allowed_updates: ['message'] })
-  if (!j?.ok) throw new Error('getUpdates no respondió')
+  if (!j?.ok) {
+    // 409: hay un webhook activo y Telegram no deja sondear. No tiene sentido
+    // seguir reintentando cada 5 s.
+    if (String(j?.description || '').includes('Conflict')) throw new Error('CONFLICTO_WEBHOOK')
+    throw new Error('getUpdates no respondió')
+  }
   for (const act of j.result || []) {
     offset = act.update_id + 1
     if (act.message) {
@@ -460,6 +592,11 @@ function iniciarSondeo() {
       try {
         await sondearPaso()
       } catch (e) {
+        if (e.message === 'CONFLICTO_WEBHOOK') {
+          sondeando = false
+          console.error('[telegram] hay un webhook activo en Telegram: no se puede sondear. Deja el webhook o bórralo.')
+          return
+        }
         console.error('[telegram]', e.message, '— se reintenta en 5 s')
         await new Promise((r) => setTimeout(r, 5000))
       }
@@ -471,16 +608,17 @@ cargarDatos()
   .then(() => cargarDb())
   .then(() => resolverBot())
   .then(() => prepararWebhook())
-  .then((conWebhook) => {
+  .then((modo) => {
+    vigilarWebhook(modo)
     app.listen(PUERTO, () => {
       console.log(`MascotaSegura escuchando en http://localhost:${PUERTO}`)
       if (!TOKEN) console.log('[telegram] sin TELEGRAM_BOT_TOKEN: los avisos por Telegram están desactivados.')
       else console.log(`[telegram] bot @${nombreBot || '(desconocido)'} listo.`)
-      if (TOKEN && conWebhook) console.log('[telegram] avisos por webhook activos.')
-      if (TOKEN && !conWebhook) {
-        console.log('[telegram] modo sondeo local (getUpdates). En producción define PUBLIC_URL.')
+      if (modo === 'webhook') console.log('[telegram] avisos por webhook activos.')
+      else if (modo === 'sondeo') {
+        console.log('[telegram] modo sondeo (getUpdates). En producción define PUBLIC_URL.')
         iniciarSondeo()
-      }
+      } else if (TOKEN) console.log('[telegram] sin recepción de mensajes: revisa PUBLIC_URL o TELEGRAM_LOCAL.')
     })
   })
   .catch((e) => {
